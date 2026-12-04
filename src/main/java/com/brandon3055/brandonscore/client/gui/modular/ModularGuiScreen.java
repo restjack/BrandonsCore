@@ -69,10 +69,14 @@ public class ModularGuiScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+    public void extractBackground(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
         if (modularGui.renderBackground()) {
-            extractBackground(graphics, mouseX, mouseY, partialTicks);
+            super.extractBackground(graphics, mouseX, mouseY, partialTicks);
         }
+    }
+
+    @Override
+    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
         GuiRender render = GuiRender.convert(graphics);
         modularGui.render(render, partialTicks);
         //Ensure we render overlay on top of things like JEI

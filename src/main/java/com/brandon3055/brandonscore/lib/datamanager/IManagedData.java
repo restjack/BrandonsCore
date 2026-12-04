@@ -2,7 +2,9 @@ package com.brandon3055.brandonscore.lib.datamanager;
 
 import codechicken.lib.data.MCDataInput;
 import codechicken.lib.data.MCDataOutput;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueOutput;
 
 /**
  * Created by brandon3055 on 12/06/2017.
@@ -51,10 +53,20 @@ public interface IManagedData {
      */
     void toNBT(CompoundTag compound);
 
+    default void writeTo(ValueOutput output) {
+        CompoundTag values = new CompoundTag();
+        toNBT(values);
+        output.store(values);
+    }
+
     /**
      * Load this data from nbt.
      */
     void fromNBT(CompoundTag compound);
+
+    default void fromNBT(CompoundTag compound, HolderLookup.Provider registries) {
+        fromNBT(compound);
+    }
 
     /**
      * Marks this data as 'dirty' meaning it needs to be saved/synchronized

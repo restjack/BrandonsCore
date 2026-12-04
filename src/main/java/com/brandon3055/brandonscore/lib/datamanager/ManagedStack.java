@@ -2,7 +2,9 @@ package com.brandon3055.brandonscore.lib.datamanager;
 
 import codechicken.lib.data.MCDataInput;
 import codechicken.lib.data.MCDataOutput;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.Objects;
@@ -106,8 +108,18 @@ public class ManagedStack extends AbstractManagedData<ItemStack> {
     }
 
     @Override
+    public void writeTo(ValueOutput output) {
+        output.store(name, ItemStack.OPTIONAL_CODEC, value);
+    }
+
+    @Override
     public void fromNBT(CompoundTag compound) {
-        value = compound.read(name, ItemStack.OPTIONAL_CODEC, dataManager.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE)).orElse(ItemStack.EMPTY);
+        fromNBT(compound, dataManager.registryAccess());
+    }
+
+    @Override
+    public void fromNBT(CompoundTag compound, HolderLookup.Provider registries) {
+        value = compound.read(name, ItemStack.OPTIONAL_CODEC, registries.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE)).orElse(ItemStack.EMPTY);
         notifyListeners(value);
     }
 

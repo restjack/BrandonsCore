@@ -15,6 +15,11 @@ java {
     withJavadocJar()
 }
 
+sourceSets.main.resources {
+    srcDir 'src/main/generated'
+    exclude '.cache/**'
+}
+
 repositories {
     mavenLocal()
     maven { url "https://maven.covers1624.net/" }

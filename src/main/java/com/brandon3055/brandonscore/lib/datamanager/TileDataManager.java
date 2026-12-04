@@ -10,7 +10,9 @@ import com.brandon3055.brandonscore.inventory.ContainerBCore;
 import com.brandon3055.brandonscore.lib.DelayedTask;
 import com.brandon3055.brandonscore.network.BCoreNetwork;
 import com.brandon3055.brandonscore.utils.DataUtils;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -182,6 +184,17 @@ public class TileDataManager<T extends BlockEntity & IDataManagerProvider> imple
         CompoundTag dataTag = new CompoundTag();
         DataUtils.forEachMatch(managedDataList, data -> data.flags().saveNBT, data -> data.toNBT(dataTag));
         compound.put(BlockBCore.BC_MANAGED_DATA_FLAG, dataTag);
+    }
+
+    public void save(ValueOutput output) {
+        ValueOutput values = output.child(BlockBCore.BC_MANAGED_DATA_FLAG);
+        DataUtils.forEachMatch(managedDataList, data -> data.flags().saveNBT, data -> data.writeTo(values));
+    }
+
+    public void readFromNBT(CompoundTag compound, HolderLookup.Provider registries) {
+        compound.getCompound(BlockBCore.BC_MANAGED_DATA_FLAG).ifPresent(values ->
+                DataUtils.forEachMatch(managedDataList, data -> data.flags().saveNBT,
+                        data -> data.fromNBT(values, registries)));
     }
 
     @Override

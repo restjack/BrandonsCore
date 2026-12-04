@@ -360,7 +360,7 @@ public class TileBCore extends BlockEntity implements com.brandon3055.brandonsco
     protected final void saveAdditional(net.minecraft.world.level.storage.ValueOutput output) {
         super.saveAdditional(output);
         CompoundTag tag = new CompoundTag();
-        dataManager.writeToNBT(tag);
+        dataManager.save(output);
         writeExtraNBT(tag);
         output.store(tag);
     }
@@ -369,7 +369,7 @@ public class TileBCore extends BlockEntity implements com.brandon3055.brandonsco
     protected void loadAdditional(net.minecraft.world.level.storage.ValueInput input) {
         super.loadAdditional(input);
         CompoundTag tag = input.read(com.mojang.serialization.MapCodec.assumeMapUnsafe(CompoundTag.CODEC)).orElseGet(CompoundTag::new);
-        dataManager.readFromNBT(tag);
+        dataManager.readFromNBT(tag, input.lookup());
         readExtraNBT(tag);
         onTileLoaded();
     }
@@ -497,18 +497,19 @@ public class TileBCore extends BlockEntity implements com.brandon3055.brandonsco
         if (itemHandler instanceof TileItemStackHandler) {
             ((TileItemStackHandler) itemHandler).setSlotValidator(slot, stack -> (chargeItem.get() ? EnergyUtils.canReceiveEnergy(stack) : EnergyUtils.canExtractEnergy(stack)));
         }
-        if (EffectiveSide.get().isServer()) {
-            addTickable(() -> {
-                ItemStack stack = itemHandler.getStackInSlot(slot);
-                if (!stack.isEmpty()) {
-                    if (chargeItem.get()) {
-                        EnergyUtils.transferEnergy(storage, stack);
-                    } else {
-                        EnergyUtils.transferEnergy(stack, storage);
-                    }
+        // Side is checked each tick, not here: tiles loaded from a save are built on chunk-loading worker threads, where
+        // EffectiveSide reports the client, so the slot never charged or discharged after a reload.
+        addTickable(() -> {
+            if (level == null || level.isClientSide()) return;
+            ItemStack stack = itemHandler.getStackInSlot(slot);
+            if (!stack.isEmpty()) {
+                if (chargeItem.get()) {
+                    EnergyUtils.transferEnergy(storage, stack);
+                } else {
+                    EnergyUtils.transferEnergy(stack, storage);
                 }
-            });
-        }
+            }
+        });
     }
 
 
