@@ -42,13 +42,28 @@ public final class ShaderDraw {
         if (binding != null) setups.put(frozen, binding.setup);
         return frozen;
     }
+    private static final Map<RenderType, ByteBuffer> extras = new WeakHashMap<>();
+    /**
+     * {@link #capture}, plus {@code extra}: bytes the draw uploads right after the shader's own parameter block (std140,
+     * from {@code BCShader.BLOCK_SIZE}), for example one entry per model, so many models share one type and one draw.
+     * The bytes from 0 to the buffer's limit are read when the type draws, not now, so the caller may keep filling the
+     * buffer until then. Write them in native byte order. A type without shader parameters is returned unchanged.
+     */
+    public static RenderType capture(RenderType type, ByteBuffer extra) {
+        RenderType frozen = capture(type);
+        if (frozen != type) extras.put(frozen, Objects.requireNonNull(extra));
+        return frozen;
+    }
     /** A draw owns its upload until commands have been submitted; close releases the backend resource. */
     public static void draw(RenderType type, RenderPass pass, int baseVertex, int firstIndex, int count, int instances) {
         byte[] data = snapshots.get(type);
         if (data == null) { pass.drawIndexed(baseVertex, firstIndex, count, instances); return; }
-        ByteBuffer upload = MemoryUtil.memAlloc(data.length);
+        ByteBuffer extra = extras.get(type);
+        ByteBuffer upload = MemoryUtil.memAlloc(data.length + (extra == null ? 0 : extra.limit()));
         try {
-            upload.put(data).flip();
+            upload.put(data);
+            if (extra != null) upload.put(extra.duplicate().position(0));
+            upload.flip();
             try (GpuBuffer uniform = RenderSystem.getDevice().createBuffer(() -> "BrandonsCore parameters", GpuBuffer.USAGE_UNIFORM, upload)) {
                 pass.setUniform("BCParams", uniform);
                 pass.drawIndexed(baseVertex, firstIndex, count, instances);
