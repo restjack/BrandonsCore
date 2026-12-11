@@ -111,6 +111,9 @@ public class ModularGuiContainer<T extends AbstractContainerMenu> extends Abstra
         } finally {
             renderingSlots = false;
         }
+        // Vanilla's extractRenderState (replaced here) posts this after the contents. JEI draws its item list on it;
+        // without it only JEI's search field showed beside modular container screens.
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.ScreenEvent.Render.Foreground(this, graphics, mouseX, mouseY, partialTicks));
         hoveredSlot = findSlot(mouseX, mouseY);
         // Vanilla owns carried/snapback extraction in 26, including its animation state.
         super.extractCarriedItem(graphics, mouseX, mouseY);
