@@ -32,6 +32,8 @@ public final class ShaderDraw {
         // The existing setup is immutable; its textures and pipeline are retained.
         var frozen = RenderType.create("brandonscore/posed", setup(type));
         snapshots.put(frozen, copy);
+        ByteBuffer extra = extras.get(type);
+        if (extra != null) extras.put(frozen, extra); // the posed type draws the same per-model bytes
         return frozen;
     }
     private static final Map<RenderType, RenderSetup> setups = new WeakHashMap<>();
